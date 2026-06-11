@@ -1,0 +1,21 @@
+--- 
+- name: Update and upgrade all Linux VMs 
+  hosts: linux_vms 
+  become: yes 
+  become_method: sudo 
+  become_exe: /usr/bin/sudo  # Force standard sudo 
+  gather_facts: yes 
+  strategy: free 
+
+  tasks: 
+    - name: Update apt cache 
+      apt: 
+        update_cache: yes 
+        cache_valid_time: 3600 
+      # ignore_errors: true  # Only use if you really want to skip failures 
+
+    - name: Run full system upgrade 
+      apt: 
+        upgrade: dist        # Use 'dist' instead of 'full' 
+        autoremove: yes 
+        autoclean: yes 
