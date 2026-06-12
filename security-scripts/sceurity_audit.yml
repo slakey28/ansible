@@ -1,0 +1,301 @@
+---
+- name: Linux Security Audit
+  hosts: all
+  become: yes
+  gather_facts: yes
+
+  tasks:
+
+    - name: Check OS version
+      debug:
+        msg: "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+    # ----------------------------
+    # FIREWALL CHECKS
+    # ----------------------------
+
+    - name: Check if firewalld is installed
+      ansible.builtin.shell: "systemctl status firewalld | grep Active"
+      register: firewalld_status
+      ignore_errors: yes
+
+    - name: Check if ufw is installed
+      ansible.builtin.shell: "ufw status"
+      register: ufw_status
+      ignore_errors: yes
+
+    - name: List firewall rules (firewalld)
+      ansible.builtin.shell: "firewall-cmd --list-all"
+      register: firewalld_rules
+      ignore_errors: yes
+
+    - name: List firewall rules (ufw)
+      ansible.builtin.shell: "ufw status numbered"
+      register: ufw_rules
+      ignore_errors: yes
+
+    # ----------------------------
+    # FAIL2BAN / SNMP / RSYSLOG
+    # ----------------------------
+
+    - name: Check Fail2Ban status
+      ansible.builtin.shell: "systemctl is-active fail2ban"
+      register: fail2ban_status
+      ignore_errors: yes
+
+    - name: Check SNMP status
+      ansible.builtin.shell: "systemctl is-active snmpd"
+      register: snmp_status
+      ignore_errors: yes
+
+    - name: Check rsyslog status
+      ansible.builtin.shell: "systemctl is-active rsyslog"
+      register: rsyslog_status
+      ignore_errors: yes
+
+    # ----------------------------
+    # Crontab Install
+    # ----------------------------
+
+    - name: Ensure apt cache is updated
+      apt:
+        update_cache: yes
+
+    - name: Fix broken packages (if any)
+      command: apt-get install -f -y
+      changed_when: false
+
+    - name: Ensure cron is installed
+      apt:
+        name: cron
+        state: present
+
+    - name: Ensure cron (crontab) is available
+      stat:
+        path: /usr/bin/crontab
+      register: crontab_check
+
+    - name: Fail if crontab is missing
+      fail:
+        msg: "crontab is not installed even after installing cron!"
+      when: not crontab_check.stat.exists
+
+    - name: Ensure cron service is running
+      systemd:
+        name: cron
+        state: started
+        enabled: yes
+
+    # ----------------------------
+    # CLAMAV CHECKS
+    # ----------------------------
+
+    - name: Check if ClamAV daemon is active
+      ansible.builtin.shell: "systemctl is-active clamav-daemon"
+      register: clamav_daemon_status
+      ignore_errors: yes
+
+    - name: Check if ClamAV Freshclam service is active
+      ansible.builtin.shell: "systemctl is-active clamav-freshclam"
+      register: clamav_freshclam_status
+      ignore_errors: yes
+
+    - name: Check if ClamTK is installed
+      ansible.builtin.shell: "dpkg -l | grep clamtk || rpm -qa | grep clamtk"
+      register: clamtk_installed
+      ignore_errors: yes
+
+    - name: Check for ClamAV scan history
+      ansible.builtin.shell: "grep -h 'FOUND' /var/log/clamav/clamav.log 2>/dev/null || echo 'No infections found or log missing'"
+      register: clamav_scan_history
+      ignore_errors: yes
+
+    # ----------------------------
+    # WAZUH AGENT CHECK
+    # ----------------------------
+
+    - name: Check Wazuh agent status
+      ansible.builtin.shell: "systemctl is-active wazuh-agent"
+      register: wazuh_status
+      ignore_errors: yes
+
+    # ----------------------------
+    # LANDSCAPE AGENT CHECK
+    # ----------------------------
+
+    - name: Check Landscape agent status
+      ansible.builtin.shell: "systemctl is-active landscape-client"
+      register: landscape_status
+      ignore_errors: yes
+
+    # ----------------------------
+    # CROWDSEC CHECK
+    # ----------------------------
+
+    - name: Check CrowdSec service status
+      ansible.builtin.shell: "systemctl is-active crowdsec"
+      register: crowdsec_status
+      ignore_errors: yes
+
+    - name: Get CrowdSec hostname (if configured)
+      ansible.builtin.shell: "sudo cscli machines list 2>/dev/null | grep -m1 -E '^[a-zA-Z0-9-]+' | awk '{print $1}'"
+      register: crowdsec_hostname
+      ignore_errors: yes
+
+    # ----------------------------
+    # SELINUX / SSH / TIMESYNC
+    # ----------------------------
+
+    - name: Check SELinux status
+      ansible.builtin.command: getenforce
+      register: selinux_status
+      ignore_errors: yes
+
+    - name: Check SSH root login setting
+      ansible.builtin.shell: "grep -E '^PermitRootLogin' /etc/ssh/sshd_config"
+      register: ssh_root_login
+      ignore_errors: yes
+
+    - name: Check if chronyd or ntpd is running
+      ansible.builtin.shell: "systemctl is-active chronyd || systemctl is-active ntpd"
+      register: timesync_status
+      ignore_errors: yes
+
+    # ----------------------------
+    # OPEN PORTS
+    # ----------------------------
+
+    - name: List listening services
+      ansible.builtin.shell: "ss -tulnp"
+      register: open_ports
+      ignore_errors: yes
+
+    # ----------------------------
+    # Check System Health
+    # ----------------------------
+
+    - name: Check disk usage
+      command: df -h
+      register: disk_usage
+      ignore_errors: yes
+
+    - name: Check memory usage
+      command: free -h
+      register: mem_usage
+      ignore_errors: yes
+
+    - name: Check CPU load
+      command: uptime
+      register: cpu
+      ignore_errors: yes
+
+    - name: Check running services
+      command: systemctl list-units --type=service --state=running
+      register: services
+      ignore_errors: yes
+
+    - name: Check failed services
+      command: systemctl --failed
+      register: failed
+      ignore_errors: yes
+
+    # ----------------------------
+    # Check Lynis is Installed
+    # ----------------------------
+
+    - name: Check if Lynis package is installed
+      command: dpkg -l lynis
+      register: lynis_pkg
+      ignore_errors: true
+
+    - name: Check if Lynis binary exists
+      stat:
+        path: /usr/bin/lynis
+      register: lynis_bin
+      ignore_errors: yes
+
+    # ----------------------------
+    # CONSOLIDATED LOG (LOCAL)
+    # ----------------------------
+    - name: Check if rkhunter package is installed
+      command: dpkg -l rkhunter
+      register: rkh_pkg
+      ignore_errors: true
+
+    - name: Check if rkhunter binary exists
+      stat:
+        path: /usr/bin/rkhunter
+      register: rkh_bin
+      ignore_errors: true
+
+    # ----------------------------
+    # CONSOLIDATED LOG (LOCAL)
+    # ----------------------------
+
+    - name: Create per-host security audit report with timestamp
+      delegate_to: localhost
+      run_once: false
+      vars:
+        timestamp: "{{ lookup('pipe','date +%Y-%m-%d_%H-%M-%S') }}"
+        report_file: "./security_audit_{{ inventory_hostname }}_{{ timestamp }}.txt"
+      copy:
+        dest: "{{ report_file }}"
+        content: |
+          ===== SECURITY AUDIT REPORT =====
+          Host: "{{ inventory_hostname }}"
+          Timestamp: "{{ timestamp }}"
+          OS: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+          --- FIREWALL STATUS ---
+          Firewalld: {{ firewalld_status.stdout | default('Not installed or inactive') }}
+          UFW:       {{ ufw_status.stdout | default('Not installed or inactive') }}
+
+          --- FAIL2BAN ---
+          "{{ fail2ban_status.stdout | default(fail2ban_status.stderr | default('Not installed or inactive')) }}"
+
+          --- SNMP ---
+          "{{ snmp_status.stdout | default(snmp_status.stderr | default('Not installed or inactive')) }}"
+
+          --- RSYSLOG ---
+          "{{ rsyslog_status.stdout | default(rsyslog_status.stderr | default('Not installed or inactive')) }}"
+
+          --- CLAMAV ---
+          Daemon: "{{ clamav_daemon_status.stdout | default('Not installed or inactive') }}"
+          FreshClam: "{{ clamav_freshclam_status.stdout | default('Not installed or inactive') }}"
+          ClamTK: "{{ clamtk_installed.stdout | default('Not installed') }}"
+
+          Scan History:
+          "{{ clamav_scan_history.stdout | default('No scan history found') }}"
+
+          --- WAZUH AGENT ---
+          "{{ wazuh_status.stdout | default('Not installed or inactive') }}"
+
+          --- LANDSCAPE AGENT ---
+          "{{ landscape_status.stdout | default('Not installed or inactive') }}"
+
+          --- CROWDSEC ---
+          Service: "{{ crowdsec_status.stdout | default('Not installed or inactive') }}"
+          Hostname: "{{ crowdsec_hostname.stdout | default('N/A') }}"
+
+          --- SELINUX ---
+          "{{ selinux_status.stdout | default('N/A') }}"
+
+          --- SSH ROOT LOGIN ---
+          "{{ ssh_root_login.stdout | default('Not configured') }}"
+
+          --- TIME SYNC ---
+          "{{ timesync_status.stdout | default('Not running') }}"
+
+          --- LISTENING SERVICES ---
+          "{{ open_ports.stdout | default('No listening ports detected') }}"
+
+          --- LYNIS INSTALLED ---
+          Package: "{{ lynis_pkg.stdout | default('Not installed') }}"
+          Binary exists: "{{ lynis_bin.stat.exists }}"
+
+          --- RKHUNTER INSTALLED ---
+          Package: "{{ rkh_pkg.stdout | default('Not installed') }}"
+          Binary exists: "{{ rkh_bin.stat.exists }}"
+
+          ===== END REPORT for {{ inventory_hostname }} =====
+
