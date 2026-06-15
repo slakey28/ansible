@@ -1,0 +1,9 @@
+---
+- hosts: localhost
+  vars:
+    csvfile: "{{ lookup('file', '/etc/ansible/Mikrotikcsv.csv')}}"
+  tasks:
+  - name: generate template
+    template:
+       src: /etc/ansible/template.j2
+       dest: /etc/ansible/playbook.yml

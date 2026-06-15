@@ -1,0 +1,35 @@
+---
+{% for item in csvfile.split("\n") %}
+{% if loop.index != 1 %}
+{%   set list = item.split(",") %}
+- name: Configuring PPPOE {{ list[0]|trim()}}
+  connection: network_cli
+  gather_facts: false
+  ignore_errors: true
+  strategy: free
+  hosts: {{ list[0]|trim()}}
+   
+  tasks:
+  
+   - name: Configuring PPPOE {{ list[0]|trim()}}
+     routeros_command:
+       commands: 
+         - /interface pppoe-client add add-default-route=yes disabled=no interface=ether1 name=pppoe-out1 password={{ list[2] }} use-peer-dns=yes user={{ list[1] }}
+
+   - name: Configuring member {{ list[0]|trim()}}
+     routeros_command:
+       commands: 
+         - /interface list member add interface=pppoe-out1 list=WAN
+
+   - name: Configuring list member {{ list[0]|trim()}}
+     routeros_command:
+       commands: 
+         - /interface list member remove numbers=1      
+
+   - name: Configuring dhcp client {{ list[0]|trim()}}
+     routeros_command:
+       commands: 
+         - /ip dhcp-client remove numbers=0
+
+{%  endif %}
+{% endfor %}

@@ -1,0 +1,75 @@
+[mikrotik]
+mkt1 ansible_host=10.10.10.11
+mkt2 ansible_host=10.10.10.12
+mkt3 ansible_host=10.10.10.13
+mkt4 ansible_host=10.10.10.14
+mkt5 ansible_host=10.10.10.15
+mkt6 ansible_host=10.10.10.16
+mkt7 ansible_host=10.10.10.17
+mkt8 ansible_host=10.10.10.18
+mkt9 ansible_host=10.10.10.19
+mkt10 ansible_host=10.10.10.20
+mkt11 ansible_host=10.10.10.21
+mkt12 ansible_host=10.10.10.22
+mkt13 ansible_host=10.10.10.23
+mkt14 ansible_host=10.10.10.24
+mkt15 ansible_host=10.10.10.25
+mkt16 ansible_host=10.10.10.26
+mkt17 ansible_host=10.10.10.27
+mkt18 ansible_host=10.10.10.28
+mkt19 ansible_host=10.10.10.29
+mkt20 ansible_host=10.10.10.30
+mkt21 ansible_host=10.10.10.31
+mkt22 ansible_host=10.10.10.32
+mkt23 ansible_host=10.10.10.33
+mkt24 ansible_host=10.10.10.34
+mkt25 ansible_host=10.10.10.35
+mkt26 ansible_host=10.10.10.36
+mkt27 ansible_host=10.10.10.37
+mkt28 ansible_host=10.10.10.38
+mkt29 ansible_host=10.10.10.39
+mkt30 ansible_host=10.10.10.40
+mkt31 ansible_host=10.10.10.41
+mkt32 ansible_host=10.10.10.42
+mkt33 ansible_host=10.10.10.43
+mkt34 ansible_host=10.10.10.44
+mkt35 ansible_host=10.10.10.45
+mkt36 ansible_host=10.10.10.46
+mkt37 ansible_host=10.10.10.47
+mkt38 ansible_host=10.10.10.48
+mkt39 ansible_host=10.10.10.49
+mkt40 ansible_host=10.10.10.50
+mkt41 ansible_host=10.10.10.51
+mkt42 ansible_host=10.10.10.52
+mkt43 ansible_host=10.10.10.53
+mkt44 ansible_host=10.10.10.54
+mkt45 ansible_host=10.10.10.55
+mkt46 ansible_host=10.10.10.56
+mkt47 ansible_host=10.10.10.57
+mkt48 ansible_host=10.10.10.58
+mkt49 ansible_host=10.10.10.59
+mkt50 ansible_host=10.10.10.60
+mkt51 ansible_host=10.10.10.61
+mkt52 ansible_host=10.10.10.62
+mkt53 ansible_host=10.10.10.63
+mkt54 ansible_host=10.10.10.64
+mkt55 ansible_host=10.10.10.65
+mkt56 ansible_host=10.10.10.66
+mkt57 ansible_host=10.10.10.67
+mkt58 ansible_host=10.10.10.68
+mkt59 ansible_host=10.10.10.69
+mkt60 ansible_host=10.10.10.70
+
+[mikrotik:vars]
+ansible_network_os=routeros
+ansible_user=(changeme)
+ansible_password=(changeme)
+ansible_connection=network_cli
+
+[localhost]
+localhost
+
+
+[localhost:vars]
+ansible_user=(changeme)
+ansible_password=(changeme)
